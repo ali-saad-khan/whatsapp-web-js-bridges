@@ -1,0 +1,18 @@
+[
+    {
+        "to": "group:Team check-in",
+        "question": "How did today go?",
+        "options": ["Great", "Okay", "Rough"],
+        "multi": false,
+        "anonymous": true,
+        "endsAt": "05:00"
+    },
+    {
+        "to": "group:Team check-in",
+        "question": "Which of these did you finish today?",
+        "options": ["Exercise", "Reading", "Planning tomorrow"],
+        "multi": true,
+        "anonymous": true,
+        "endsInMinutes": 600
+    }
+]

@@ -1,0 +1,9 @@
+{
+    "name": "wwebjs-outreach-bridge",
+    "version": "1.0.0",
+    "description": "Local-only HTTP bridge to one linked WhatsApp Web session (whatsapp-web.js): send one message at a time, collect replies. Listens on 127.0.0.1 only.",
+    "main": "index.js",
+    "license": "MIT",
+    "scripts": { "start": "node index.js" },
+    "dependencies": { "dotenv": "18.0.8", "qrcode": "1.5.4", "whatsapp-web.js": "1.34.7" }
+}

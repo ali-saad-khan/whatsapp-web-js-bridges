@@ -1,0 +1,7 @@
+[Unit]
+Description=Post the daily WhatsApp polls
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/poll-bridge/poll-send.sh

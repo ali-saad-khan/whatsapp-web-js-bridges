@@ -1,0 +1,17 @@
+[Unit]
+Description=WhatsApp poll bridge (whatsapp-web.js session)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/poll-bridge
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=15
+MemoryHigh=700M
+# Give Chrome time to flush its profile on stop. A short timeout turns every restart into SIGKILL and can corrupt the linked session.
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

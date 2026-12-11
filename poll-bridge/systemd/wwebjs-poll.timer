@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily WhatsApp polls
+
+[Timer]
+# Pick the hour in UTC; the poll's own end time is set in polls.json (endsAt, in POLL_TZ).
+OnCalendar=*-*-* 16:00:00 UTC
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
