@@ -141,32 +141,11 @@ http.createServer(async (req, res) => {
     }
 }).listen(PORT, '127.0.0.1', () => console.log('poll bridge listening on 127.0.0.1:' + PORT));
 
-// Registration-portal verification (optional): enabled only when VERIFY_URL and VERIFY_TOKEN are set.
-// A customer sends "VERIFY <code>"; we read their real number from WhatsApp and pass it to the portal.
+// Registration portal (optional): VERIFY_URL is the portal's address, VERIFY_TOKEN the shared secret.
 const VERIFY_URL = process.env.VERIFY_URL || '';
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || '';
-if (VERIFY_URL && VERIFY_TOKEN.length >= 32) {
-    const { createVerifier, httpPost } = require('./verify');
-    const verifier = createVerifier({
-        url: VERIFY_URL, token: VERIFY_TOKEN, zoneName: process.env.VERIFY_ZONE_NAME || 'the gaming zone', post: httpPost, log: (s) => console.log(s),
-        resolvePhone: async (id) => {
-            if (String(id).endsWith('@c.us')) return String(id).split('@')[0];
-            const r = await client.getContactLidAndPhone([id]); // WhatsApp hides numbers behind "@lid" ids
-            const x = Array.isArray(r) ? r[0] : r;
-            return x && x.pn ? String(x.pn).split('@')[0] : null;
-        },
-    });
-    client.on('message', (m) => {
-        verifier.handle({
-            from: m.from, body: m.body, fromMe: m.fromMe,
-            isGroup: String(m.from).endsWith('@g.us') || m.from === 'status@broadcast',
-            reply: (t) => client.sendMessage(m.from, t),
-        }).catch(() => console.log('verify: handler error'));
-    });
-    console.log('verification handler enabled');
-}
 // Registration-portal outbox (optional): VERIFY_OUTBOX=1 (needs VERIFY_URL and VERIFY_TOKEN).
-// Pulls queued "confirm your registration" messages from the portal and sends them from this number.
+// Pulls queued WhatsApp one-time codes from the portal and sends them from this number.
 if (process.env.VERIFY_OUTBOX === '1' && VERIFY_URL && VERIFY_TOKEN.length >= 32) {
     const { createOutboxWorker } = require('./outbox');
     const base = new URL(VERIFY_URL).origin;

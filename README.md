@@ -74,3 +74,9 @@ whatsapp-web.js is an unofficial library and automating a personal account can g
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Registration-portal codes (poll-bridge, optional)
+
+`poll-bridge` can also deliver one-time codes for a registration portal. Set `VERIFY_URL` (the portal's address), `VERIFY_TOKEN` (a shared secret of at least 32 characters) and `VERIFY_OUTBOX=1`. Every few seconds the bridge asks the portal (`GET /api/whatsapp/outbox`) for queued messages, checks each number is on WhatsApp, sends the message, and reports `sent` or `failed` (`POST /api/whatsapp/ack`). It pulls because the portal cannot reach this machine. `outbox.js` is deliberately conservative: only numbers on WhatsApp, 3 to 8 seconds between messages, at most 30 per hour and 150 per day, and logs never contain numbers or message text. Tests: `node --test outbox.test.js`.
+
+This sends messages to people who have not messaged the number first, with an unofficial library: use a dedicated number and see the portal's README for the risks and the official-API alternative.
