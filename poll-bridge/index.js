@@ -141,4 +141,52 @@ http.createServer(async (req, res) => {
     }
 }).listen(PORT, '127.0.0.1', () => console.log('poll bridge listening on 127.0.0.1:' + PORT));
 
+// Registration-portal verification (optional): enabled only when VERIFY_URL and VERIFY_TOKEN are set.
+// A customer sends "VERIFY <code>"; we read their real number from WhatsApp and pass it to the portal.
+const VERIFY_URL = process.env.VERIFY_URL || '';
+const VERIFY_TOKEN = process.env.VERIFY_TOKEN || '';
+if (VERIFY_URL && VERIFY_TOKEN.length >= 32) {
+    const { createVerifier, httpPost } = require('./verify');
+    const verifier = createVerifier({
+        url: VERIFY_URL, token: VERIFY_TOKEN, zoneName: process.env.VERIFY_ZONE_NAME || 'the gaming zone', post: httpPost, log: (s) => console.log(s),
+        resolvePhone: async (id) => {
+            if (String(id).endsWith('@c.us')) return String(id).split('@')[0];
+            const r = await client.getContactLidAndPhone([id]); // WhatsApp hides numbers behind "@lid" ids
+            const x = Array.isArray(r) ? r[0] : r;
+            return x && x.pn ? String(x.pn).split('@')[0] : null;
+        },
+    });
+    client.on('message', (m) => {
+        verifier.handle({
+            from: m.from, body: m.body, fromMe: m.fromMe,
+            isGroup: String(m.from).endsWith('@g.us') || m.from === 'status@broadcast',
+            reply: (t) => client.sendMessage(m.from, t),
+        }).catch(() => console.log('verify: handler error'));
+    });
+    console.log('verification handler enabled');
+}
+// Registration-portal outbox (optional): VERIFY_OUTBOX=1 (needs VERIFY_URL and VERIFY_TOKEN).
+// Pulls queued "confirm your registration" messages from the portal and sends them from this number.
+if (process.env.VERIFY_OUTBOX === '1' && VERIFY_URL && VERIFY_TOKEN.length >= 32) {
+    const { createOutboxWorker } = require('./outbox');
+    const base = new URL(VERIFY_URL).origin;
+    const auth = { 'x-bridge-token': VERIFY_TOKEN };
+    const worker = createOutboxWorker({
+        fetchOutbox: async () => {
+            const r = await fetch(base + '/api/whatsapp/outbox', { headers: auth, signal: AbortSignal.timeout(10000) });
+            if (!r.ok) throw new Error('http ' + r.status);
+            return (await r.json()).items;
+        },
+        ack: async (id, status) => {
+            const r = await fetch(base + '/api/whatsapp/ack', { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ id, status }), signal: AbortSignal.timeout(10000) });
+            if (!r.ok) throw new Error('http ' + r.status);
+        },
+        hasWhatsApp: async (phone) => !!(await client.getNumberId(phone)),
+        send: (phone, text) => client.sendMessage(phone + '@c.us', text, { linkPreview: false }), // no preview: nothing fetches the link early
+        sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+        log: (s) => console.log(s),
+    });
+    setInterval(() => { if (state === 'ready') worker.tick().catch(() => console.log('outbox: round failed')); }, parseInt(process.env.VERIFY_OUTBOX_MS || '5000', 10));
+    console.log('verification outbox enabled');
+}
 client.initialize().catch((e) => { console.log('initialize failed: ' + String(e && e.message).slice(0, 200)); process.exit(1); });
